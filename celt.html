@@ -1,0 +1,562 @@
+
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <head>
+  <link rel="icon" type="image/png" href="https://diligentin.github.io/main/favicon.png">
+  
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>tajny tarot</title>
+        
+<style>
+* {
+    box-sizing: border-box;
+}
+@font-face { font-family: "figtree"; src: url("https://diligentin.github.io/main/Figtree.ttf"); }
+
+body { margin:0; background:#191818; color:white; font-family: figtree, sans-serif;}
+
+
+body {
+    margin: 0;
+    padding: 8px;
+    font-family: Arial, sans-serif;
+    color: #ddd;
+    background: transparent;
+}
+
+#tarot-app {
+    width: 100%;
+    text-align: center;
+}
+
+/* PRZEWIJANA PLANSZA */
+
+#board-wrapper {
+    width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    margin: 1px auto 5px;
+}
+
+#spread-board {
+    position: relative;
+    width: 600px;
+    height: 1550px;
+    margin: 0 auto;
+}
+
+/* KARTY */
+
+.card-slot {
+    position: absolute;
+    width: 190px;
+    transform: translate(-50%, -50%);
+    text-align: center;
+}
+
+.card-button {
+    display: block;
+    position: relative;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    perspective: 1000px;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.card-inner {
+    display: block;
+    position: relative;
+    width: 100%;
+    aspect-ratio: 350 / 580;
+    transform-style: preserve-3d;
+    transition: transform 0.7s ease;
+}
+
+.card-slot.revealed .card-inner {
+    transform: rotateY(180deg);
+}
+
+.card-side {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    border-radius: 5px;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+}
+
+.card-side img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.card-face {
+    transform: rotateY(180deg);
+}
+
+.card-button:focus-visible {
+    outline: 3px solid #9875c5;
+    outline-offset: 4px;
+}
+
+/* PODPISY POD KARTAMI */
+
+.card-caption {
+    margin-top: 5px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+    text-align: center;
+}
+
+.card-caption strong {
+    display: block;
+    font-size: 15px;
+    font-weight: bold;
+}
+
+.card-caption span {
+    display: block;
+    margin-top: 4px;
+    font-size: 13px;
+    color: #aaa;
+}
+
+/* PRZYCISKI */
+
+#controls {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+    margin: 20px auto;
+}
+
+#controls button {
+    padding: 12px 22px;
+    border: 0;
+    border-radius: 5px;
+    background: #333;
+    color: white;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+#controls button:hover {
+    background: #555;
+}
+
+#controls button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+</style>
+</head>
+
+<body>
+
+<div id="tarot-app">
+
+    <div id="board-wrapper">
+        <div id="spread-board"></div>
+    </div>
+
+    <div id="controls">
+        <button id="reset-button" type="button">
+            nowy rozkład
+        </button>
+    </div>
+
+</div>
+
+<script>
+
+/* =========================================
+   1. USTAWIENIA
+   ========================================= */
+
+const SETTINGS = {
+
+    defaultBack: "https://diligentin.github.io/tarot/honeyxlavender/back.jpg"
+
+};
+
+
+/* =========================================
+   2. TALIA KART
+   ========================================= */
+
+/*
+Wklejaj zwykłe adresy obrazków.
+Nie używaj formatu [link](link).
+
+Możesz również użyć obiektów { front: "adres" }.
+*/
+
+const CARDS = [
+
+
+   "https://diligentin.github.io/tarot/honeyxlavender/0.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/1.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/2.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/3.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/4.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/5.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/6.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/7.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/8.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/9.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/10.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/11.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/12.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/13.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/14.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/15.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/16.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/17.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/18.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/19.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/20.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/21.jpg",
+
+
+    "https://diligentin.github.io/tarot/honeyxlavender/c1.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/c2.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/c3.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/c4.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/c5.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/c6.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/c7.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/c8.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/c9.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/c10.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/cpage.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/cknight.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/cqueen.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/cking.jpg",
+
+
+    "https://diligentin.github.io/tarot/honeyxlavender/p1.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/p2.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/p3.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/p4.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/p5.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/p6.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/p7.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/p8.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/p9.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/p10.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/ppage.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/pknight.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/pqueen.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/pking.jpg",
+
+    "https://diligentin.github.io/tarot/honeyxlavender/s1.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/s2.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/s3.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/s4.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/s5.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/s6.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/s7.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/s8.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/s9.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/s10.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/spage.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/sknight.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/squeen.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/sking.jpg",
+
+    "https://diligentin.github.io/tarot/honeyxlavender/w1.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/w2.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/w3.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/w4.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/w5.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/w6.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/w7.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/w8.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/w9.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/w10.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/wpage.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/wknight.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/wqueen.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/wking.jpg"
+
+
+    // Dodaj tutaj pozostałe karty.
+
+];
+
+
+/* =========================================
+   3. ROZKŁAD – KRZYŻ CELTYCKI
+   ========================================= */
+
+/*
+x i y określają środek karty w procentach planszy.
+
+Podpisy znajdują się pod kartami.
+*/
+
+const SPREAD = [
+
+    {
+        name: "Sytuacja",
+        description: "Serce sprawy/główny temat",
+        x: 15, y: 15, rotation: 0,
+        back: null
+    },
+
+    {
+        name: "Wyzwanie",
+        description: "Co stanowi przeszkodę",
+        x: 48, y: 15, rotation: 90,
+        back: null
+    },
+
+    {
+        name: "Przeszłość",
+        description: "Powód obecnej sytuacji",
+        x: 15, y: 44, rotation: 0,
+        back: null
+    },
+
+    {
+        name: "Przyszłość",
+        description: "Możliwy rozwój wydarzeń",
+        x: 48, y: 44, rotation: 0,
+        back: null
+    },
+
+    {
+        name: "Świadomość",
+        description: "Twoje przekonania na ten temat",
+        x: 15, y: 78, rotation: 0,
+        back: null
+    },
+
+    {
+        name: "Podświadomość",
+        description: "Podstawa/źródło sytuacji",
+        x: 48, y: 78, rotation: 0,
+        back: null
+    },
+
+    {
+        name: "Twoja postawa",
+        description: "Twoje podejście do sytuacji",
+        x: 90,
+        y: 13,
+        back: null
+    },
+
+    {
+        name: "Otoczenie",
+        description: "Wpływ innych osób/okoliczności",
+        x: 90,
+        y: 37,
+        back: null
+    },
+
+    {
+        name: "Nadzieje i obawy",
+        description: "Czego pragniesz/obawiasz się",
+        x: 90,
+        y: 61,
+        back: null
+    },
+
+    {
+        name: "Wynik",
+        description: "Prawdopodobny rezultat",
+        x: 90,
+        y: 85,
+        back: null
+    }
+
+];
+
+
+/* =========================================
+   4. MECHANIZM LOSOWANIA
+   ========================================= */
+
+let shuffledDeck = [];
+
+const board = document.getElementById("spread-board");
+const resetButton = document.getElementById("reset-button");
+
+
+function getFrontUrl(card) {
+
+    return typeof card === "string"
+        ? card
+        : card.front;
+
+}
+
+
+function shuffleDeck() {
+
+    shuffledDeck = [...CARDS];
+
+    for (let i = shuffledDeck.length - 1; i > 0; i--) {
+
+        const j = Math.floor(Math.random() * (i + 1));
+
+        [shuffledDeck[i], shuffledDeck[j]] =
+        [shuffledDeck[j], shuffledDeck[i]];
+
+    }
+
+}
+
+
+/* =========================================
+   5. TWORZENIE POJEDYNCZEJ KARTY
+   ========================================= */
+
+function createCardElement(position) {
+
+    const slot = document.createElement("div");
+
+    slot.className = "card-slot";
+
+    slot.style.left = position.x + "%";
+    slot.style.top = position.y + "%";
+
+    const backImage =
+        position.back || SETTINGS.defaultBack;
+
+    const cardButton = document.createElement("button");
+
+    cardButton.type = "button";
+    cardButton.className = "card-button";
+    cardButton.setAttribute("aria-label", "Odkryj kartę");
+
+    const inner = document.createElement("span");
+    inner.className = "card-inner";
+
+    const backSide = document.createElement("span");
+    backSide.className = "card-side card-back";
+
+    const backImg = document.createElement("img");
+    backImg.src = backImage;
+    backImg.alt = "Rewers karty";
+
+    backSide.appendChild(backImg);
+
+    const frontSide = document.createElement("span");
+    frontSide.className = "card-side card-face";
+
+    const frontImg = document.createElement("img");
+    frontImg.alt = "Wylosowana karta";
+
+    frontSide.appendChild(frontImg);
+
+    inner.appendChild(backSide);
+    inner.appendChild(frontSide);
+
+    cardButton.appendChild(inner);
+
+    const caption = document.createElement("div");
+    caption.className = "card-caption";
+
+    const name = document.createElement("strong");
+    name.textContent = position.name || "";
+
+    caption.appendChild(name);
+
+    if (position.description) {
+
+        const description = document.createElement("span");
+
+        description.textContent = position.description;
+
+        caption.appendChild(description);
+
+    }
+
+    slot.appendChild(cardButton);
+    slot.appendChild(caption);
+
+
+    cardButton.addEventListener("click", function () {
+
+        if (slot.classList.contains("revealed")) {
+            return;
+        }
+
+        if (shuffledDeck.length === 0) {
+            return;
+        }
+
+        const drawnCard = shuffledDeck.pop();
+
+        frontImg.src = getFrontUrl(drawnCard);
+
+        slot.classList.add("revealed");
+
+        cardButton.disabled = true;
+
+    });
+
+
+    return slot;
+
+}
+
+
+/* =========================================
+   6. TWORZENIE ROZKŁADU
+   ========================================= */
+
+function createSpread() {
+
+    board.innerHTML = "";
+
+    SPREAD.forEach(function (position) {
+
+        const card = createCardElement(position);
+
+        board.appendChild(card);
+
+    });
+
+}
+
+
+/* =========================================
+   7. RESET
+   ========================================= */
+
+function resetSpread() {
+
+    shuffleDeck();
+
+    createSpread();
+
+}
+
+
+/* =========================================
+   8. START
+   ========================================= */
+
+resetButton.addEventListener("click", resetSpread);
+
+shuffleDeck();
+
+createSpread();
+
+</script>
+
+</body>
+</html>
