@@ -1,0 +1,396 @@
+
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 0;
+    font-family: Arial, sans-serif;
+}
+
+#main {
+    width: 100%;
+    text-align: center;
+}
+
+#cards {
+    width: 100%;
+    text-align: center;
+}
+
+.card-container {
+    width: 250px;
+    max-width: 40vw;
+    aspect-ratio: 350 / 580;
+    margin: 6px;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    display: inline-block;
+    vertical-align: middle;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.card-container img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    position: absolute;
+    top: 0;
+    left: 0;
+    transition: opacity 0.6s ease;
+}
+
+.card-front {
+    opacity: 1;
+}
+
+.card-back {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.card-container.revealed .card-front {
+    opacity: 0;
+}
+
+.card-container.revealed .card-back {
+    opacity: 1;
+}
+
+#reset-button {
+    margin: 15px auto;
+    padding: 10px 25px;
+    border: none;
+    border-radius: 6px;
+    background: #333;
+    color: white;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+#reset-button:hover {
+    background: #555;
+}
+
+.card-container:focus-visible {
+    outline: 2px solid #888;
+    outline-offset: 3px;
+}
+</style>
+</head>
+
+<body>
+
+<div id="main">
+
+    <div id="cards"></div>
+
+    <button id="reset-button" type="button">
+        nowe rozdanie
+    </button>
+
+</div>
+
+<script>
+
+// ======================================
+// KONFIGURACJA
+// ======================================
+
+const SETTINGS = {
+
+    // Liczba okienek do losowania
+    numberOfSlots: 3,
+
+    // Maksymalna szerokość karty na dużym ekranie
+    cardWidth: 250,
+
+    // Maksymalna szerokość względem ekranu telefonu
+    cardMaxWidth: 40,
+
+    // Proporcje kart
+    cardWidthRatio: 350,
+    cardHeightRatio: 580
+
+};
+
+
+// ======================================
+// TYŁ KARTY
+// ======================================
+
+const CARD_BACK = "https://diligentin.github.io/tarot/honeyxlavender/back.jpg";
+
+
+// ======================================
+// TALIA KART
+// Wklej tutaj adresy 78 grafik
+// ======================================
+
+const CARDS = [
+
+    "https://diligentin.github.io/tarot/honeyxlavender/0.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/1.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/2.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/3.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/4.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/5.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/6.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/7.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/8.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/9.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/10.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/11.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/12.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/13.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/14.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/15.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/16.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/17.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/18.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/19.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/20.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/21.jpg",
+
+
+    "https://diligentin.github.io/tarot/honeyxlavender/c1.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/c2.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/c3.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/c4.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/c5.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/c6.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/c7.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/c8.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/c9.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/c10.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/cpage.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/cknight.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/cqueen.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/cking.jpg",
+
+
+    "https://diligentin.github.io/tarot/honeyxlavender/p1.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/p2.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/p3.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/p4.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/p5.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/p6.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/p7.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/p8.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/p9.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/p10.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/ppage.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/pknight.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/pqueen.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/pking.jpg",
+
+    "https://diligentin.github.io/tarot/honeyxlavender/s1.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/s2.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/s3.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/s4.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/s5.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/s6.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/s7.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/s8.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/s9.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/s10.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/spage.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/sknight.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/squeen.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/sking.jpg",
+
+    "https://diligentin.github.io/tarot/honeyxlavender/w1.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/w2.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/w3.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/w4.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/w5.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/w6.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/w7.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/w8.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/w9.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/w10.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/wpage.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/wknight.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/wqueen.jpg",
+    "https://diligentin.github.io/tarot/honeyxlavender/wking.jpg"
+
+];
+
+
+// ======================================
+// MECHANIZM LOSOWANIA
+// ======================================
+
+const container = document.getElementById("cards");
+const resetButton = document.getElementById("reset-button");
+
+let availableCards = [];
+let revealedCards = [];
+
+
+// Losowanie bez powtórzeń
+function shuffle(array) {
+
+    const result = [...array];
+
+    for (let i = result.length - 1; i > 0; i--) {
+
+        const j = Math.floor(Math.random() * (i + 1));
+
+        [result[i], result[j]] = [result[j], result[i]];
+
+    }
+
+    return result;
+
+}
+
+
+// ======================================
+// GENEROWANIE OKIENEK
+// ======================================
+
+function createSlots() {
+
+    container.innerHTML = "";
+    revealedCards = [];
+
+    for (let i = 0; i < SETTINGS.numberOfSlots; i++) {
+
+        const el = document.createElement("div");
+
+        el.className = "card-container";
+        el.tabIndex = 0;
+        el.setAttribute("role", "button");
+        el.setAttribute("aria-label", "Odkryj kartę " + (i + 1));
+
+        el.style.width = SETTINGS.cardWidth + "px";
+        el.style.maxWidth = SETTINGS.cardMaxWidth + "vw";
+        el.style.aspectRatio =
+            SETTINGS.cardWidthRatio + " / " +
+            SETTINGS.cardHeightRatio;
+
+        const front = document.createElement("img");
+        front.className = "card-front";
+        front.src = CARD_BACK;
+        front.alt = "Zakryta karta";
+        front.draggable = false;
+
+        const back = document.createElement("img");
+        back.className = "card-back";
+        back.alt = "Wylosowana karta";
+        back.draggable = false;
+
+        el.appendChild(front);
+        el.appendChild(back);
+
+        el.addEventListener("click", function() {
+            revealCard(el, back, i);
+        });
+
+        el.addEventListener("keydown", function(event) {
+            if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                revealCard(el, back, i);
+            }
+        });
+
+        container.appendChild(el);
+
+    }
+
+}
+
+
+// ======================================
+// ODKRYWANIE KARTY
+// ======================================
+
+function revealCard(el, back, index) {
+
+    // Nie pozwalaj odkryć ponownie tego samego okienka
+    if (el.classList.contains("revealed")) {
+        return;
+    }
+
+    // Brak dostępnych kart
+    if (availableCards.length === 0) {
+        return;
+    }
+
+    // Pobierz pierwszą kartę z przetasowanej talii
+    const selectedCard = availableCards.pop();
+
+    // Ustaw grafikę
+    back.src = selectedCard;
+    back.alt = "Wylosowana karta " + (index + 1);
+
+    // Zapisz wykorzystaną kartę
+    revealedCards.push(selectedCard);
+
+    // Odkryj kartę
+    el.classList.add("revealed");
+
+    el.setAttribute(
+        "aria-label",
+        "Odkryta karta " + (index + 1)
+    );
+
+}
+
+
+// ======================================
+// RESET
+// ======================================
+
+function resetGame() {
+
+    // Przywróć pełną talię
+    availableCards = shuffle(CARDS);
+
+    // Wygeneruj ponownie zakryte okienka
+    createSlots();
+
+}
+
+
+// ======================================
+// INICJALIZACJA
+// ======================================
+
+if (CARDS.length === 0) {
+
+    container.textContent = "Brak kart w talii.";
+
+} else if (
+    SETTINGS.numberOfSlots < 1 ||
+    SETTINGS.numberOfSlots > CARDS.length
+) {
+
+    container.textContent =
+        "Nieprawidłowa liczba okienek losowania.";
+
+} else {
+
+    resetGame();
+
+}
+
+
+// Obsługa przycisku RESET
+resetButton.addEventListener("click", resetGame);
+
+</script>
+
+</body>
+</html>
